@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>YouTubeに投稿</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' https://accounts.google.com/gsi/client;connect-src https://www.googleapis.com https://accounts.google.com/gsi/ https://oauth2.googleapis.com;frame-src https://accounts.google.com/gsi/;style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com;font-src https://fonts.gstatic.com;media-src blob:;img-src 'self' data:;base-uri 'none';form-action 'none'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="band"><div class="w"><h1>YouTubeに投稿</h1><div id="conn"></div></div></header>
+<main class="w">
+<section id="setup" hidden></section>
+<div id="form">
+<section><h2>動画</h2><label class="btn two" for="file" id="pick">動画を選ぶ</label><input type="file" id="file" accept="video/*"><video id="pv" controls playsinline hidden></video><p class="sub" id="info"></p></section>
+<section><h2>タイトルと説明</h2><label>タイトル<input id="title" autocomplete="off"></label><p class="sub" id="tc"></p><label>説明欄<textarea id="desc" rows="7"></textarea></label></section>
+<section><h2>公開方法</h2><fieldset class="rd"><label><input type="radio" name="mode" value="private" checked>非公開で上げる（自分だけ）</label><label><input type="radio" name="mode" value="schedule">日時を決めて公開する</label><label><input type="radio" name="mode" value="public">すぐ公開する</label></fieldset>
+<label id="atl" hidden>公開日時<input type="datetime-local" id="at"></label>
+<label class="ck"><input type="checkbox" id="syn">本物と見間違える加工や合成を含む</label><p class="sub">YouTubeの「改変または合成されたコンテンツ」の申告です。</p>
+<button class="btn" id="check">投稿内容を確認する</button></section></div>
+<section id="run" hidden></section>
+<section id="recent" hidden></section>
+</main><div id="msg" role="status" hidden></div>
+<script src="app.js"></script><script src="https://accounts.google.com/gsi/client" async></script></body></html>
