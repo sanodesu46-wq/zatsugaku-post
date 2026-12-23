@@ -42,15 +42,15 @@ async function unlock(buf,key){const b=new Uint8Array(buf),k=await crypto.subtle
 async function list(){const k=store.get('lk');if(!k)return drawMade();try{const r=await fetch('v/list.bin',{cache:'no-cache'});if(!r.ok)throw 0;made=JSON.parse(new TextDecoder().decode(await unlock(await r.arrayBuffer(),k)));drawMade()}catch{drawMade('作った動画の一覧を読み込めませんでした。管理画面から開き直してください。')}}
 function badge(x){const v=vids.find(v=>norm(v.snippet.title)===norm(x.title));if(v)return v.status.publishAt?'予約済み':ST[v.status.privacyStatus]||'投稿済み';const l=log().find(l=>l.f===x.f||norm(l.title)===norm(x.title));return l?l.state==='done'?'投稿済み':'要確認':'まだ'}
 function drawMade(err){$('made').innerHTML=err||!made.length?`<p class="sub">${E(err||(store.get('lk')?'作った動画はまだありません。':'管理画面の「投稿ページを開く」から一度開くと、作った動画がここに並びます。'))}</p>`:made.map((x,i)=>`<button class="mv" data-a="choose" data-i="${i}" aria-pressed="${src?.f===x.f}">${/^[\w+/=]+$/.test(x.img||'')?`<img alt="" src="data:image/jpeg;base64,${x.img}">`:'<i></i>'}<span>${E(x.title)}</span><em>${badge(x)}</em></button>`).join('')}
-function choose(b){const x=made[b.dataset.i];if(!x||src?.f===x.f&&(file||loading))return;src={f:x.f,k:x.k,n:/^[\w-]{1,40}$/.test(x.id)?x.id+'.mp4':'video.mp4'};keep();$('title').value=x.title;$('desc').value=x.desc||'';$('title').oninput();$('desc').oninput();pull()}
+function choose(b){const x=made[b.dataset.i];if(!x||src?.f===x.f&&(file||loading))return;src={f:x.f,k:x.k,p:x.p,th:x.th,n:/^[\w-]{1,40}$/.test(x.id)?x.id+'.mp4':'video.mp4'};keep();$('title').value=x.title;$('desc').value=x.desc||'';$('title').oninput();$('desc').oninput();pull()}
 
 async function check(){if(!live()||!ch){tok=null;conn();scrollTo({top:0,behavior:'smooth'});return say('先に「Googleで接続」を押してください')}
  const t=$('title').value.trim(),d=$('desc').value.trim(),m=mode(),at=m==='schedule'?new Date($('at').value):null;
  if(!file)return say(loading?'動画を読み込んでいます。終わるまで少し待ってください':'動画を選んでください');if(!t||t.length>100)return say('タイトルは1〜100文字にしてください');if(/[<>]/.test(t+d))return say('タイトルと説明欄に < と > は使えません');
  if(new TextEncoder().encode(d).length>5000)return say('説明欄が長すぎます');if(at&&!(at-Date.now()>15*6e4))return say('公開日時を15分以上先にしてください');
  $('check').disabled=true;try{await load()}catch(e){return say(e.message)}finally{$('check').disabled=false}
- appr={title:t,desc:d,mode:m,at:at?.toISOString(),syn:$('syn').checked,file,f:src?.f,ch:ch.id};const w=dup(appr);
- $('form').hidden=true;$('run').hidden=false;$('run').innerHTML=`<h2>この内容で投稿しますか</h2>${w?`<div class="box bad"><b>二重投稿になるかもしれません</b><p>${E(w)}</p><label class="ck"><input type="checkbox" id="sure">確かめたので、新しい動画として上げる</label></div>`:''}<div class="box"><b>${E(t)}</b><p>投稿先：${E(ch.name)}<br>公開方法：${m==='schedule'?E(when(at))+'に公開':m==='public'?'すぐ全員に公開':'非公開'}<br>動画：${E(file.name)}（${(file.size/1e6).toFixed(1)}MB）<br>子ども向け：いいえ<br>加工や合成の申告：${appr.syn?'あり':'なし'}</p><p class="pre">${E(d||'説明欄なし')}</p></div><button class="btn" data-a="send">この内容で投稿する</button><button class="btn two" data-a="back">戻って直す</button>`;$('run').scrollIntoView()}
+ appr={title:t,desc:d,mode:m,at:at?.toISOString(),syn:$('syn').checked,wide:$('pv').videoWidth>$('pv').videoHeight,img:src?.img,file,f:src?.f,ch:ch.id};const w=dup(appr);
+ $('form').hidden=true;$('run').hidden=false;$('run').innerHTML=`<h2>この内容で投稿しますか</h2>${w?`<div class="box bad"><b>二重投稿になるかもしれません</b><p>${E(w)}</p><label class="ck"><input type="checkbox" id="sure">確かめたので、新しい動画として上げる</label></div>`:''}<div class="box"><b>${E(t)}</b><p>投稿先：${E(ch.name)}<br>公開方法：${m==='schedule'?E(when(at))+'に公開':m==='public'?'すぐ全員に公開':'非公開'}<br>動画：${E(file.name)}（${(file.size/1e6).toFixed(1)}MB）${appr.img?'<br>サムネイル：下の画像を設定':''}<br>子ども向け：いいえ<br>加工や合成の申告：${appr.syn?'あり':'なし'}</p>${appr.img?'<img id="tp" alt="サムネイル">':''}<p class="pre">${E(d||'説明欄なし')}</p></div><button class="btn" data-a="send">この内容で投稿する</button><button class="btn two" data-a="back">戻って直す</button>`;if(appr.img){const r=new FileReader();r.onload=()=>{if($('tp'))$('tp').src=r.result};r.readAsDataURL(appr.img)}$('run').scrollIntoView()}
 function cancel(){if(sending)return;appr=null;$('run').hidden=true;$('form').hidden=false}
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -60,7 +60,7 @@ async function send(){if(sending||!appr)return;if($('sure')&&!$('sure').checked)
  if(appr.at&&new Date(appr.at)-Date.now()<5*6e4){cancel();return say('公開日時が近すぎます。選び直してください')}
  sending=true;const a=appr;let lock;$('run').innerHTML='<h2>YouTubeへ送っています</h2><progress id="pg" max="1" value="0"></progress><p id="pt">準備しています</p><p class="sub">終わるまで、この画面を開いたままにしてください。</p>';try{lock=await navigator.wakeLock?.request('screen')}catch{}
  const prog=v=>{$('pg').value=v;$('pt').textContent=v>=1?'YouTubeの返事を待っています':Math.floor(v*100)+'%'};
- let started=false,out=null,err='';
+ let started=false,out=null,err='',th='';
  try{const status={privacyStatus:a.mode==='public'?'public':'private',selfDeclaredMadeForKids:false,containsSyntheticMedia:a.syn};if(a.at)status.publishAt=a.at;
   const r=await fetch(UP,{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':a.file.type||'video/mp4','X-Upload-Content-Length':String(a.file.size)},body:JSON.stringify({snippet:{title:a.title,description:a.desc,categoryId:'27',defaultLanguage:'ja'},status})});
   if(!r.ok)throw new Error(why(await r.json().catch(()=>({})),r.status));const url=r.headers.get('Location');if(!url)throw new Error('YouTubeから送信先を受け取れませんでした');
@@ -71,8 +71,9 @@ async function send(){if(sending||!appr)return;if($('sure')&&!$('sure').checked)
    $('pt').textContent='通信が切れました。続きから送り直します';await wait(Math.min(1000*2**n,15000));
    try{q=await put(url,null,a.file);if(q.s===200||q.s===201)out=JSON.parse(q.body);else if(q.s===308)from=q.range?+q.range.split('-')[1]+1:0}catch{}}
   if(!out)throw new Error('通信が続かず、送信を終えられませんでした')}catch(e){err=e.message}
+ if(out?.id&&a.img){$('pt').textContent='サムネイルを設定しています';try{const r=await fetch('https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId='+encodeURIComponent(out.id),{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'image/jpeg'},body:a.img});th=r.ok?'サムネイル：設定しました':r.status===403?'サムネイルは設定できませんでした。YouTubeで電話番号の確認を済ませると使えます。YouTube Studioから手動で設定してください。':'サムネイルは設定できませんでした。YouTube Studioから設定してください。'}catch{th='サムネイルを設定できたか分かりません。YouTube Studioで確かめてください。'}}
  sending=false;try{lock?.release()}catch{}
- if(out?.id){note('done');const u='https://youtube.com/shorts/'+out.id,ps=out.status?.privacyStatus;$('run').innerHTML=`<h2>YouTubeに上がりました</h2><div class="box"><b>${E(a.title)}</b><p>${a.at&&out.status?.publishAt?E(when(out.status.publishAt))+'に公開されます':'今の状態：'+(ST[ps]||E(ps))}</p><p class="sub">${E(u)}</p></div><a class="btn" href="https://studio.youtube.com/video/${encodeURIComponent(out.id)}/edit" target="_blank" rel="noopener">YouTube Studioで確かめる</a><button class="btn two" data-a="url" data-u="${E(u)}">URLをコピー</button><button class="btn two" data-a="next">次の動画を上げる</button>`;try{sessionStorage.clear()}catch{}}
+ if(out?.id){note('done');const u=(a.wide?'https://youtu.be/':'https://youtube.com/shorts/')+out.id,ps=out.status?.privacyStatus;$('run').innerHTML=`<h2>YouTubeに上がりました</h2><div class="box"><b>${E(a.title)}</b><p>${a.at&&out.status?.publishAt?E(when(out.status.publishAt))+'に公開されます':'今の状態：'+(ST[ps]||E(ps))}</p>${th?`<p>${E(th)}</p>`:''}<p class="sub">${E(u)}</p></div><a class="btn" href="https://studio.youtube.com/video/${encodeURIComponent(out.id)}/edit" target="_blank" rel="noopener">YouTube Studioで確かめる</a><button class="btn two" data-a="url" data-u="${E(u)}">URLをコピー</button><button class="btn two" data-a="next">次の動画を上げる</button>`;try{sessionStorage.clear()}catch{}}
  else $('run').innerHTML=`<h2>${started?'上がったか分かりません':'投稿していません'}</h2><div class="box bad"><p>${E(err)}</p>${started?'<p>もう一度送る前に、YouTube Studioに動画がないか確かめてください。</p>':''}</div>${started?'<a class="btn" href="https://studio.youtube.com" target="_blank" rel="noopener">YouTube Studioを開く</a>':''}<button class="btn two" data-a="back">入力に戻る</button>`;
  appr=null;load().catch(()=>{})}
 
@@ -86,18 +87,21 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^video\//.tes
 function use(f){file=f;if($('pv').src)URL.revokeObjectURL($('pv').src);$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('info').textContent=`${f.name}（${(f.size/1e6).toFixed(1)}MB）`}
 const keep=()=>{try{src?sessionStorage.setItem('src',JSON.stringify(src)):sessionStorage.removeItem('src')}catch{}};
 // 管理画面で作った動画を受け取り、ブラウザの中で復号する
+async function grab(u){for(let i=0;;i++)try{const r=await fetch(u);if(!r.ok)throw new Error('load');return await r.arrayBuffer()}catch(e){if(i>2)throw e;await wait(1000*2**i)}}
 async function pull(){drawMade();if(!src)return;$('pv').hidden=true;$('pv').pause();$('info').textContent='';const me=src,n=loading=Date.now()+Math.random();file=null;$('ld').hidden=false;$('lr').hidden=true;$('lp').hidden=false;$('lp').value=0;$('lt').textContent='作った動画を読み込んでいます';
- try{const r=await fetch('v/'+me.f+'.bin');if(!r.ok)throw 0;const total=+r.headers.get('Content-Length')||0,rd=r.body.getReader(),parts=[];let got=0;
+ try{if(me.th)me.img=new Blob([await unlock(await grab('v/'+me.f+'-t.bin'),me.k)],{type:'image/jpeg'});
+  if(me.p){const out=[];for(let i=0;i<me.p;i++){out.push(new Blob([await unlock(await grab(`v/${me.f}-${String(i).padStart(2,'0')}.bin`),me.k)]));if(n!==loading)return;$('lp').value=(i+1)/me.p;$('lt').textContent=`作った動画を読み込んでいます（${i+1} / ${me.p}）`}loading=0;$('ld').hidden=true;return use(new File(out,me.n,{type:'video/mp4'}))}
+  const r=await fetch('v/'+me.f+'.bin');if(!r.ok)throw 0;const total=+r.headers.get('Content-Length')||0,rd=r.body.getReader(),parts=[];let got=0;
   for(;;){const{done,value}=await rd.read();if(n!==loading)return rd.cancel();if(done)break;parts.push(value);got+=value.length;if(total)$('lp').value=Math.min(1,got/total)}
   const d=await unlock(await new Blob(parts).arrayBuffer(),me.k);if(n!==loading)return;loading=0;$('ld').hidden=true;use(new File([d],me.n,{type:'video/mp4'}))
  }catch{if(n!==loading)return;loading=0;$('lp').hidden=true;$('lr').hidden=false;$('lt').textContent='動画を読み込めませんでした。'}}
-$('pv').onloadedmetadata=()=>{const v=$('pv');if(!file)return;$('info').textContent=`${file.name}（${(file.size/1e6).toFixed(1)}MB・${v.duration.toFixed(1)}秒）`+(v.videoWidth>v.videoHeight?' 横長の動画なので、ショートになりません。':v.duration>180?' 3分を超えるので、ショートになりません。':'')};
+$('pv').onloadedmetadata=()=>{const v=$('pv');if(!file)return;const wd=v.videoWidth>v.videoHeight;v.style.cssText=wd?'aspect-ratio:16/9;height:auto;width:100%':'';$('info').textContent=`${file.name}（${(file.size/1e6).toFixed(1)}MB・${v.duration<60?v.duration.toFixed(1)+'秒':Math.floor(v.duration/60)+'分'+Math.floor(v.duration%60)+'秒'}）`+(v.videoWidth>v.videoHeight?' 横長なので、ショートではなく通常の動画になります。':v.duration>180?' 3分を超えるので、ショートになりません。':'')};
 const cnt=()=>{const n=$('title').value.trim().length;$('tc').textContent=n?n+' / 100文字':''};
 for(const i of['title','desc']){try{$(i).value=sessionStorage.getItem(i)||''}catch{}$(i).oninput=()=>{try{sessionStorage.setItem(i,$(i).value)}catch{}cnt()}}
 document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>$('atl').hidden=mode()!=='schedule');
 addEventListener('beforeunload',e=>{if(sending)e.preventDefault()});
 // 管理画面からタイトルなどを受け取る。#以降はサーバーに送られない
 function receive(){if(location.hash.length<2||sending)return;cancel();try{const o=JSON.parse(decodeURIComponent(location.hash.slice(1)));for(const i of['title','desc'])if(typeof o[i]==='string'){$(i).value=o[i];$(i).oninput()}if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.at))$('at').value=o.at;if(/^[\w-]{43}$/.test(o.c))store.set('lk',o.c);
- if(/^[0-9a-f]{18}$/.test(o.f)&&/^[\w-]{43}$/.test(o.k)){src={f:o.f,k:o.k,n:/^[\w-]{1,40}$/.test(o.n)?o.n+'.mp4':'video.mp4'};keep();pull()}}catch{}history.replaceState(null,'',location.pathname)}
+ if(/^[0-9a-f]{18}$/.test(o.f)&&/^[\w-]{43}$/.test(o.k)){src={f:o.f,k:o.k,p:Number.isInteger(o.p)&&o.p>0&&o.p<100?o.p:undefined,th:o.th?1:undefined,n:/^[\w-]{1,40}$/.test(o.n)?o.n+'.mp4':'video.mp4'};keep();pull()}}catch{}history.replaceState(null,'',location.pathname)}
 addEventListener('hashchange',()=>{receive();list()});if(location.hash.length>1)receive();else{try{src=JSON.parse(sessionStorage.getItem('src'))}catch{}pull()}
 cnt();conn();list();
