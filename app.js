@@ -4,7 +4,7 @@ const SC=['https://www.googleapis.com/auth/youtube.upload','https://www.googleap
 const API='https://www.googleapis.com/youtube/v3/',UP='https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status';
 const ST={public:'公開',private:'非公開',unlisted:'限定公開'},CID=/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
-let tok=null,ch=null,vids=[],file=null,sending=false,appr=null,mt;
+let src=null,loading=0,tok=null,ch=null,vids=[],file=null,sending=false,appr=null,mt;
 if(top!==self)document.body.replaceChildren('このページは直接開いてください');
 const say=t=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('msg').hidden=true,4000)};
 const live=()=>tok&&Date.now()<tok.exp;
@@ -39,7 +39,7 @@ function dup(a){const v=vids.find(v=>norm(v.snippet.title)===norm(a.title));if(v
 
 async function check(){if(!live()||!ch){tok=null;conn();scrollTo({top:0,behavior:'smooth'});return say('先に「Googleで接続」を押してください')}
  const t=$('title').value.trim(),d=$('desc').value.trim(),m=mode(),at=m==='schedule'?new Date($('at').value):null;
- if(!file)return say('動画を選んでください');if(!t||t.length>100)return say('タイトルは1〜100文字にしてください');if(/[<>]/.test(t+d))return say('タイトルと説明欄に < と > は使えません');
+ if(!file)return say(loading?'動画を読み込んでいます。終わるまで少し待ってください':'動画を選んでください');if(!t||t.length>100)return say('タイトルは1〜100文字にしてください');if(/[<>]/.test(t+d))return say('タイトルと説明欄に < と > は使えません');
  if(new TextEncoder().encode(d).length>5000)return say('説明欄が長すぎます');if(at&&!(at-Date.now()>15*6e4))return say('公開日時を15分以上先にしてください');
  $('check').disabled=true;try{await load()}catch(e){return say(e.message)}finally{$('check').disabled=false}
  appr={title:t,desc:d,mode:m,at:at?.toISOString(),syn:$('syn').checked,file,ch:ch.id};const w=dup(appr);
@@ -73,14 +73,25 @@ const copy=(t)=>navigator.clipboard.writeText(t).then(()=>say('コピーしま�
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;({on:connect,set:setup,copy:()=>copy(location.origin),url:()=>copy(b.dataset.u),back:cancel,send,
  save:()=>{const v=$('cid').value.trim();if(!CID.test(v))return say('クライアントIDの形が違います。「.apps.googleusercontent.com」まで貼ってください');store.set('cid',v);$('setup').hidden=true;conn();say('保存しました')},
  off:()=>{if(sending)return say('送信が終わってから解除してください');google.accounts.oauth2.revoke(tok.t,()=>{});tok=ch=null;vids=[];$('recent').hidden=true;cancel();conn()},
- next:()=>{for(const i of['title','desc','at','file'])$(i).value='';file=null;$('pv').hidden=true;$('pv').removeAttribute('src');$('info').textContent='';$('pick').textContent='動画を選ぶ';$('syn').checked=false;document.querySelector('[value=private]').checked=true;$('atl').hidden=true;cnt();cancel();scrollTo(0,0)}})[b.dataset.a]()});
+ again:pull,next:()=>{src=null;loading=0;$('ld').hidden=true;for(const i of['title','desc','at','file'])$(i).value='';file=null;$('pv').hidden=true;$('pv').removeAttribute('src');$('info').textContent='';$('pick').textContent='動画を選ぶ';$('syn').checked=false;document.querySelector('[value=private]').checked=true;$('atl').hidden=true;cnt();cancel();scrollTo(0,0)}})[b.dataset.a]()});
 $('check').onclick=check;
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^video\//.test(f.type)&&!/\.(mp4|mov|m4v)$/i.test(f.name))return say('動画ファイルを選んでください');file=f;if($('pv').src)URL.revokeObjectURL($('pv').src);$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('pick').textContent='別の動画を選ぶ';$('info').textContent=`${f.name}（${(f.size/1e6).toFixed(1)}MB）`};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^video\//.test(f.type)&&!/\.(mp4|mov|m4v)$/i.test(f.name))return say('動画ファイルを選んでください');src=null;loading=0;$('ld').hidden=true;keep();use(f)};
+function use(f){file=f;if($('pv').src)URL.revokeObjectURL($('pv').src);$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('pick').textContent='別の動画を選ぶ';$('info').textContent=`${f.name}（${(f.size/1e6).toFixed(1)}MB）`}
+const keep=()=>{try{src?sessionStorage.setItem('src',JSON.stringify(src)):sessionStorage.removeItem('src')}catch{}};
+// 管理画面で作った動画を受け取り、ブラウザの中で復号する
+async function pull(){if(!src)return;const me=src,n=loading=Date.now()+Math.random();file=null;$('ld').hidden=false;$('lr').hidden=true;$('lp').hidden=false;$('lp').value=0;$('lt').textContent='作った動画を読み込んでいます';$('pick').textContent='別の動画を選ぶ';
+ try{const r=await fetch('v/'+me.f+'.bin');if(!r.ok)throw 0;const total=+r.headers.get('Content-Length')||0,rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(n!==loading)return rd.cancel();if(done)break;parts.push(value);got+=value.length;if(total)$('lp').value=Math.min(1,got/total)}
+  const b=new Uint8Array(await new Blob(parts).arrayBuffer()),k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(me.k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt()),'AES-GCM',false,['decrypt']);
+  const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12));if(n!==loading)return;loading=0;$('ld').hidden=true;use(new File([d],me.n,{type:'video/mp4'}))
+ }catch{if(n!==loading)return;loading=0;$('lp').hidden=true;$('lr').hidden=false;$('lt').textContent='動画を読み込めませんでした。'}}
 $('pv').onloadedmetadata=()=>{const v=$('pv');if(!file)return;$('info').textContent=`${file.name}（${(file.size/1e6).toFixed(1)}MB・${v.duration.toFixed(1)}秒）`+(v.videoWidth>v.videoHeight?' 横長の動画なので、ショートになりません。':v.duration>180?' 3分を超えるので、ショートになりません。':'')};
 const cnt=()=>{const n=$('title').value.trim().length;$('tc').textContent=n?n+' / 100文字':''};
 for(const i of['title','desc']){try{$(i).value=sessionStorage.getItem(i)||''}catch{}$(i).oninput=()=>{try{sessionStorage.setItem(i,$(i).value)}catch{}cnt()}}
 document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>$('atl').hidden=mode()!=='schedule');
 addEventListener('beforeunload',e=>{if(sending)e.preventDefault()});
 // 管理画面からタイトルなどを受け取る。#以降はサーバーに送られない
-if(location.hash.length>1){try{const o=JSON.parse(decodeURIComponent(location.hash.slice(1)));for(const i of['title','desc'])if(typeof o[i]==='string'){$(i).value=o[i];$(i).oninput()}if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.at)){$('at').value=o.at}}catch{}history.replaceState(null,'',location.pathname)}
+function receive(){if(location.hash.length<2||sending)return;cancel();try{const o=JSON.parse(decodeURIComponent(location.hash.slice(1)));for(const i of['title','desc'])if(typeof o[i]==='string'){$(i).value=o[i];$(i).oninput()}if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.at))$('at').value=o.at;
+ if(/^[0-9a-f]{18}$/.test(o.f)&&/^[\w-]{43}$/.test(o.k)){src={f:o.f,k:o.k,n:/^[\w-]{1,40}$/.test(o.n)?o.n+'.mp4':'video.mp4'};keep();pull()}}catch{}history.replaceState(null,'',location.pathname)}
+addEventListener('hashchange',receive);if(location.hash.length>1)receive();else{try{src=JSON.parse(sessionStorage.getItem('src'))}catch{}pull()}
 cnt();conn();
