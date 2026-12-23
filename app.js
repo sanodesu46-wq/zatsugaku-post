@@ -41,7 +41,7 @@ function dup(a){const v=vids.find(v=>norm(v.snippet.title)===norm(a.title));if(v
 async function unlock(buf,key){const b=new Uint8Array(buf),k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt()),'AES-GCM',false,['decrypt']);return crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12))}
 async function list(){const k=store.get('lk');if(!k)return drawMade();try{const r=await fetch('v/list.bin',{cache:'no-cache'});if(!r.ok)throw 0;made=JSON.parse(new TextDecoder().decode(await unlock(await r.arrayBuffer(),k)));drawMade()}catch{drawMade('作った動画の一覧を読み込めませんでした。管理画面から開き直してください。')}}
 function badge(x){const v=vids.find(v=>norm(v.snippet.title)===norm(x.title));if(v)return v.status.publishAt?'予約済み':ST[v.status.privacyStatus]||'投稿済み';const l=log().find(l=>l.f===x.f||norm(l.title)===norm(x.title));return l?l.state==='done'?'投稿済み':'要確認':'まだ'}
-function drawMade(err){$('made').innerHTML=err||!made.length?`<p class="sub">${E(err||(store.get('lk')?'作った動画はまだありません。':'管理画面の「投稿ページを開く」から一度開くと、作った動画がここに並びます。'))}</p>`:made.map((x,i)=>`<button class="mv" data-a="choose" data-i="${i}" aria-pressed="${src?.f===x.f}">${/^[\w+/=]+$/.test(x.img||'')?`<img alt="" src="data:image/jpeg;base64,${x.img}">`:'<i></i>'}<span>${E(x.title)}</span><em>${badge(x)}</em></button>`).join('')}
+function drawMade(err){$('made').innerHTML=err||!made.length?`<p class="sub">${E(err||(store.get('lk')?'作った動画はまだありません。':'管理画面の「投稿ページを開く」から一度開くと、作った動画がここに並びます。'))}</p>`:made.map((x,i)=>`<button class="mv" data-a="choose" data-i="${i}" aria-pressed="${src?.f===x.f}">${/^[\w+/=]+$/.test(x.img||'')?`<img alt="" src="data:image/jpeg;base64,${x.img}">`:'<i></i>'}<span>${E(x.title)}</span><span class="bs"><em>YouTube：${badge(x)}</em>${x.tt?`<em>TikTok：${{done:'投稿済み',sent:'要確認'}[tlog()[x.id+'.mp4']?.s]||'まだ'}</em>`:''}</span></button>`).join('');drawTT()}
 function choose(b){const x=made[b.dataset.i];if(!x||src?.f===x.f&&(file||loading))return;src={f:x.f,k:x.k,p:x.p,th:x.th,n:/^[\w-]{1,40}$/.test(x.id)?x.id+'.mp4':'video.mp4'};keep();$('title').value=x.title;$('desc').value=x.desc||'';$('title').oninput();$('desc').oninput();pull()}
 
 async function check(){if(!live()||!ch){tok=null;conn();scrollTo({top:0,behavior:'smooth'});return say('先に「Googleで接続」を押してください')}
@@ -77,14 +77,30 @@ async function send(){if(sending||!appr)return;if($('sure')&&!$('sure').checked)
  else $('run').innerHTML=`<h2>${started?'上がったか分かりません':'投稿していません'}</h2><div class="box bad"><p>${E(err)}</p>${started?'<p>もう一度送る前に、YouTube Studioに動画がないか確かめてください。</p>':''}</div>${started?'<a class="btn" href="https://studio.youtube.com" target="_blank" rel="noopener">YouTube Studioを開く</a>':''}<button class="btn two" data-a="back">入力に戻る</button>`;
  appr=null;load().catch(()=>{})}
 
+// TikTok：動画をスマホの共有画面に渡す。投稿そのものはTikTokアプリで行う
+const isTT=()=>document.body.classList.contains('tt'),tkey=()=>src?src.n:file?file.name+'|'+file.size:'',tlog=()=>{try{return JSON.parse(store.get('tt'))||{}}catch{return{}}};
+let capK=null,capT='',sharing=false;
+function tset(k,v){const l=tlog();v?l[k]=v:delete l[k];store.set('tt',JSON.stringify(l));drawMade()}
+function drawTT(){const k=tkey(),m=src&&made.find(x=>x.id+'.mp4'===src.n),t=m?.tt||'';if(k!==capK||!$('cap').value&&t!==capT){capK=k;capT=t;$('cap').value=t;$('tsure').checked=false}
+ const r=tlog()[k],wide=!!m&&!t;$('capn').textContent=$('cap').value?[...$('cap').value].length+'文字':'';
+ $('twice').hidden=!r||wide;$('twt').textContent=r?when(r.t)+(r.s==='done'?'に「投稿した」と記録しています。':'にTikTokへ渡しています。TikTokに動画がないか確かめてください。'):'';
+ $('share').disabled=!file||wide;$('tdone').disabled=!k||wide||r?.s==='done';$('tundo').hidden=!r;
+ $('tst').textContent=wide?'この動画は横長の長尺なので、TikTok用にはしていません。上でショートを選んでください。':!file?loading?'動画を読み込んでいます。終わるとボタンを押せます。':'上で動画を選んでください。':r?.s==='done'?'TikTokに投稿済みです。':'';
+ const d=$('tdl');d.hidden=!file||wide;if(file){d.href=$('pv').src;d.download=file.name}}
+async function share(){const k=tkey(),r=tlog()[k];if(!file||sharing)return;if(r&&!$('tsure').checked)return say('二重投稿でないことを確かめて、チェックを入れてください');
+ if(!navigator.canShare?.({files:[file]}))return say('この端末では渡せません。下の「動画をファイルに保存」を使ってください');
+ sharing=true;try{const p=navigator.share({files:[file]});tset(k,{s:'sent',t:Date.now()});await p;$('tsure').checked=false;say('アプリで投稿したら「投稿したと記録する」を押してください')}catch(e){tset(k,r);if(e.name!=='AbortError')say('渡せませんでした。下の手順を試してください')}sharing=false}
+function tab(t){document.body.classList.toggle('tt',t==='tt');document.querySelector(`[name=to][value=${t}]`).checked=true;try{sessionStorage.setItem('to',t)}catch{}drawTT()}
+document.querySelectorAll('[name=to]').forEach(r=>r.onchange=()=>tab(r.value));$('cap').oninput=()=>$('capn').textContent=[...$('cap').value].length+'文字';
+
 const copy=(t)=>navigator.clipboard.writeText(t).then(()=>say('コピーしました'),()=>say('コピーできませんでした。長押しで選んでください'));
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;({choose,on:connect,set:setup,copy:()=>copy(location.origin),url:()=>copy(b.dataset.u),back:cancel,send,
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;({choose,on:connect,set:setup,copy:()=>copy(location.origin),url:()=>copy(b.dataset.u),back:cancel,send,share,cap:()=>$('cap').value?copy($('cap').value):say('説明文がありません'),tdone:()=>{tset(tkey(),{s:'done',t:Date.now()});say('記録しました')},tundo:()=>{tset(tkey());say('記録を消しました')},
  save:()=>{const v=$('cid').value.trim();if(!CID.test(v))return say('クライアントIDの形が違います。「.apps.googleusercontent.com」まで貼ってください');store.set('cid',v);$('setup').hidden=true;conn();say('保存しました')},
  off:()=>{if(sending)return say('送信が終わってから解除してください');google.accounts.oauth2.revoke(tok.t,()=>{});tok=ch=null;vids=[];$('recent').hidden=true;cancel();conn()},
  again:pull,next:()=>{src=null;loading=0;$('ld').hidden=true;for(const i of['title','desc','at','file'])$(i).value='';file=null;$('pv').hidden=true;$('pv').removeAttribute('src');$('info').textContent='';$('syn').checked=false;document.querySelector('[value=private]').checked=true;$('atl').hidden=true;cnt();cancel();drawMade();scrollTo(0,0)}})[b.dataset.a](b)});
 $('check').onclick=check;
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^video\//.test(f.type)&&!/\.(mp4|mov|m4v)$/i.test(f.name))return say('動画ファイルを選んでください');const m=file&&src&&made.find(x=>x.f===src.f);if(m&&$('title').value===m.title)for(const i of['title','desc']){$(i).value='';$(i).oninput()}src=null;loading=0;$('ld').hidden=true;keep();drawMade();use(f)};
-function use(f){file=f;if($('pv').src)URL.revokeObjectURL($('pv').src);$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('info').textContent=`${f.name}（${(f.size/1e6).toFixed(1)}MB）`}
+function use(f){file=f;if($('pv').src)URL.revokeObjectURL($('pv').src);$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('info').textContent=`${f.name}（${(f.size/1e6).toFixed(1)}MB）`;drawTT()}
 const keep=()=>{try{src?sessionStorage.setItem('src',JSON.stringify(src)):sessionStorage.removeItem('src')}catch{}};
 // 管理画面で作った動画を受け取り、ブラウザの中で復号する
 async function grab(u){for(let i=0;;i++)try{const r=await fetch(u);if(!r.ok)throw new Error('load');return await r.arrayBuffer()}catch(e){if(i>2)throw e;await wait(1000*2**i)}}
@@ -102,6 +118,7 @@ document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>$('atl').hidd
 addEventListener('beforeunload',e=>{if(sending)e.preventDefault()});
 // 管理画面からタイトルなどを受け取る。#以降はサーバーに送られない
 function receive(){if(location.hash.length<2||sending)return;cancel();try{const o=JSON.parse(decodeURIComponent(location.hash.slice(1)));for(const i of['title','desc'])if(typeof o[i]==='string'){$(i).value=o[i];$(i).oninput()}if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.at))$('at').value=o.at;if(/^[\w-]{43}$/.test(o.c))store.set('lk',o.c);
- if(/^[0-9a-f]{18}$/.test(o.f)&&/^[\w-]{43}$/.test(o.k)){src={f:o.f,k:o.k,p:Number.isInteger(o.p)&&o.p>0&&o.p<100?o.p:undefined,th:o.th?1:undefined,n:/^[\w-]{1,40}$/.test(o.n)?o.n+'.mp4':'video.mp4'};keep();pull()}}catch{}history.replaceState(null,'',location.pathname)}
+ if(/^[0-9a-f]{18}$/.test(o.f)&&/^[\w-]{43}$/.test(o.k)){src={f:o.f,k:o.k,p:Number.isInteger(o.p)&&o.p>0&&o.p<100?o.p:undefined,th:o.th?1:undefined,n:/^[\w-]{1,40}$/.test(o.n)?o.n+'.mp4':'video.mp4'};keep();pull()}tab(o.t===1?'tt':'yt')}catch{}history.replaceState(null,'',location.pathname)}
 addEventListener('hashchange',()=>{receive();list()});if(location.hash.length>1)receive();else{try{src=JSON.parse(sessionStorage.getItem('src'))}catch{}pull()}
+try{if(sessionStorage.getItem('to')==='tt')tab('tt')}catch{}
 cnt();conn();list();

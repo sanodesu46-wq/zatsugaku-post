@@ -1,21 +1,27 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>YouTubeに投稿</title>
+<html lang="ja"><head><meta charset="utf-8"><title>動画を投稿</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' https://accounts.google.com/gsi/client;connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://oauth2.googleapis.com;frame-src https://accounts.google.com/gsi/;style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com;font-src https://fonts.gstatic.com;media-src blob:;img-src 'self' data:;base-uri 'none';form-action 'none'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?4"></head><body>
-<header class="band"><div class="w"><h1>YouTubeに投稿</h1><div id="conn"></div></div></header>
+<link rel="stylesheet" href="style.css?5"></head><body>
+<header class="band"><div class="w"><h1>動画を投稿</h1><div id="conn"></div></div></header>
 <main class="w">
 <section id="setup" hidden></section>
 <div id="form">
+<fieldset class="tab"><legend>投稿先</legend><label><input type="radio" name="to" value="yt" checked>YouTube</label><label><input type="radio" name="to" value="tt">TikTok</label></fieldset>
 <section><h2>動画</h2><div id="made"></div><div id="ld" hidden><progress id="lp" max="1" value="0"></progress><p id="lt" role="status"></p><button class="btn two" data-a="again" id="lr" hidden>もう一度読み込む</button></div><label class="btn two" for="file" id="pick">スマホの動画を選ぶ</label><input type="file" id="file" accept="video/*"><video id="pv" controls playsinline hidden></video><p class="sub" id="info"></p></section>
-<section><h2>タイトルと説明</h2><label>タイトル<input id="title" autocomplete="off"></label><p class="sub" id="tc"></p><label>説明欄<textarea id="desc" rows="7"></textarea></label></section>
+<div id="tt"><section><h2>TikTokの説明文</h2><label>動画に付ける文<textarea id="cap" rows="8"></textarea></label><p class="sub" id="capn"></p><button class="btn two" data-a="cap">1. 説明文をコピー</button></section>
+<section><h2>TikTokアプリへ渡す</h2><p class="sub">共有の画面でTikTokを選び、アプリで説明文を貼り付けて投稿します。公開されるのは、アプリで「投稿」を押したときです。</p>
+<div class="box bad" id="twice" hidden><b>二重投稿になるかもしれません</b><p id="twt"></p><label class="ck"><input type="checkbox" id="tsure">確かめたので、もう一度渡す</label></div>
+<button class="btn" data-a="share" id="share">2. TikTokへ渡す</button><p class="sub" id="tst" role="status"></p><button class="btn two" data-a="tdone" id="tdone">3. 投稿したと記録する</button><button class="txt" data-a="tundo" id="tundo" hidden>記録を消す</button>
+<details><summary>共有の画面にTikTokが出ないとき</summary><ol><li>「TikTokへ渡す」を押し、「ビデオを保存」を選びます。動画が「写真」に入ります。</li><li>TikTokアプリの「＋」から、保存した動画を選びます。</li><li>説明文を貼り付けて投稿します。</li></ol><a class="btn two" id="tdl">動画をファイルに保存</a></details></section></div>
+<div id="yt"><section><h2>タイトルと説明</h2><label>タイトル<input id="title" autocomplete="off"></label><p class="sub" id="tc"></p><label>説明欄<textarea id="desc" rows="7"></textarea></label></section>
 <section><h2>公開方法</h2><fieldset class="rd"><label><input type="radio" name="mode" value="private" checked>非公開で上げる（自分だけ）</label><label><input type="radio" name="mode" value="schedule">日時を決めて公開する</label><label><input type="radio" name="mode" value="public">すぐ公開する</label></fieldset>
 <label id="atl" hidden>公開日時<input type="datetime-local" id="at"></label>
 <label class="ck"><input type="checkbox" id="syn">本物と見間違える加工や合成を含む</label><p class="sub">YouTubeの「改変または合成されたコンテンツ」の申告です。</p>
-<button class="btn" id="check">投稿内容を確認する</button></section></div>
+<button class="btn" id="check">投稿内容を確認する</button></section></div></div>
 <section id="run" hidden></section>
 <section id="recent" hidden></section>
 </main><div id="msg" role="status" hidden></div>
-<script src="app.js?4"></script><script src="https://accounts.google.com/gsi/client" async></script></body></html>
+<script src="app.js?5"></script><script src="https://accounts.google.com/gsi/client" async></script></body></html>
