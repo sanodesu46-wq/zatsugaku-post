@@ -164,7 +164,7 @@ document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>$('atl').hidd
 addEventListener('beforeunload',e=>{if(sending)e.preventDefault()});
 // 管理画面からタイトルなどを受け取る。#以降はサーバーに送られない
 function receive(){if(location.hash.length<2||sending)return;cancel();try{const o=JSON.parse(decodeURIComponent(location.hash.slice(1)));for(const i of['title','desc'])if(typeof o[i]==='string'){$(i).value=o[i];$(i).oninput()}if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.at))$('at').value=o.at;if(/^[\w-]{43}$/.test(o.c))store.set('lk',o.c);
- if(/^[0-9a-f]{18}$/.test(o.f)&&/^[\w-]{43}$/.test(o.k)){src={f:o.f,k:o.k,p:Number.isInteger(o.p)&&o.p>0&&o.p<100?o.p:undefined,th:o.th?1:undefined,n:/^[\w-]{1,40}$/.test(o.n)?o.n+'.mp4':'video.mp4'};keep();pull()}tab(o.t===1?'tt':'yt');setMany(false)}catch{}history.replaceState(null,'',location.pathname)}
+ if(/^[0-9a-f]{18}$/.test(o.f)&&/^[\w-]{43}$/.test(o.k)){src={f:o.f,k:o.k,p:Number.isInteger(o.p)&&o.p>0&&o.p<100?o.p:undefined,th:o.th?1:undefined,n:/^[\w-]{1,40}$/.test(o.n)?o.n+'.mp4':'video.mp4'};keep();pull()}tab(o.t===1?'tt':'yt');setMany(o.m===1)}catch{}history.replaceState(null,'',location.pathname)}
 addEventListener('hashchange',()=>{receive();list()});if(location.hash.length>1)receive();else{try{src=JSON.parse(sessionStorage.getItem('src'))}catch{}pull()}
 try{if(sessionStorage.getItem('to')==='tt')tab('tt')}catch{}
 drawBatch();cnt();conn();list();

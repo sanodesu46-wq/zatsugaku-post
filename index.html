@@ -4,13 +4,13 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' https://accounts.google.com/gsi/client;connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://oauth2.googleapis.com;frame-src https://accounts.google.com/gsi/;style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com;font-src https://fonts.gstatic.com;media-src blob:;img-src 'self' data:;base-uri 'none';form-action 'none'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?6"></head><body>
+<link rel="stylesheet" href="style.css?7"></head><body>
 <header class="band"><div class="w"><h1>動画を投稿</h1><div id="conn"></div></div></header>
 <main class="w">
 <section id="setup" hidden></section>
 <div id="form">
 <fieldset class="tab"><legend>投稿先</legend><label><input type="radio" name="to" value="yt" checked>YouTube</label><label><input type="radio" name="to" value="tt">TikTok</label></fieldset>
-<section><h2>動画</h2><fieldset class="tab" id="how"><legend>投稿のしかた</legend><label><input type="radio" name="how" value="one" checked>1本ずつ</label><label><input type="radio" name="how" value="many">まとめて</label></fieldset><div id="made"></div><div id="single"><div id="ld" hidden><progress id="lp" max="1" value="0"></progress><p id="lt" role="status"></p><button class="btn two" data-a="again" id="lr" hidden>もう一度読み込む</button></div><label class="btn two" for="file" id="pick">スマホの動画を選ぶ</label><input type="file" id="file" accept="video/*"><video id="pv" controls playsinline hidden></video><p class="sub" id="info"></p></div></section>
+<section><h2>動画</h2><fieldset class="tab" id="how"><legend>投稿のしかた</legend><label><input type="radio" name="how" value="one" checked>1本ずつ投稿</label><label><input type="radio" name="how" value="many">まとめて投稿</label></fieldset><div id="made"></div><div id="single"><div id="ld" hidden><progress id="lp" max="1" value="0"></progress><p id="lt" role="status"></p><button class="btn two" data-a="again" id="lr" hidden>もう一度読み込む</button></div><label class="btn two" for="file" id="pick">スマホの動画を選ぶ</label><input type="file" id="file" accept="video/*"><video id="pv" controls playsinline hidden></video><p class="sub" id="info"></p></div></section>
 <div id="bat"><section><h2>公開方法と日時</h2><p class="sub" id="bn"></p><div class="box" id="auto" hidden><b>日時をまとめて入れる</b><label>1本目の公開日時<input type="datetime-local" id="a0"></label><label>次の動画までの間隔<select id="ag"><option value="60">1時間</option><option value="120">2時間</option><option value="180" selected>3時間</option><option value="360">6時間</option><option value="1440">1日</option></select></label><button class="btn two" data-a="fill">全部に入れる</button></div><div id="bl"></div><button class="btn" id="bcheck" hidden>内容を確認する</button></section></div>
 <div id="tt"><section><h2>TikTokの説明文</h2><label>動画に付ける文<textarea id="cap" rows="8"></textarea></label><p class="sub" id="capn"></p><button class="btn two" data-a="cap">1. 説明文をコピー</button></section>
 <section><h2>TikTokアプリへ渡す</h2><p class="sub">共有の画面でTikTokを選び、アプリで説明文を貼り付けて投稿します。公開されるのは、アプリで「投稿」を押したときです。</p>
@@ -25,4 +25,4 @@
 <section id="run" hidden></section>
 <section id="recent" hidden></section>
 </main><div id="msg" role="status" hidden></div>
-<script src="app.js?6"></script><script src="https://accounts.google.com/gsi/client" async></script></body></html>
+<script src="app.js?7"></script><script src="https://accounts.google.com/gsi/client" async></script></body></html>
